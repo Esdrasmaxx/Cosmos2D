@@ -5,19 +5,21 @@ import java.awt.*;
 import java.util.ArrayList;
 
 public class Enemy2 {
+
+    // --- ATRIBUTOS ---
     private Image imagem;
     private int largura, altura, x, y;
     private boolean isVisible;
     private static final int VELOCIDADE = 2;
     private ArrayList<TiroEnemy2> tiros;
-
     private long tempoUltimoTiro;
 
+    // --- SETUP ---
     public Enemy2(int x, int y) {
         this.x = x;
         this.y = y;
         this.isVisible = true;
-        this.tiros = new ArrayList<TiroEnemy2>();
+        this.tiros = new ArrayList<>();
         this.tempoUltimoTiro = System.currentTimeMillis();
 
         ImageIcon referencia = new ImageIcon("res\\enemy2.png");
@@ -26,12 +28,13 @@ public class Enemy2 {
         this.altura = imagem.getHeight(null);
     }
 
+    // --- LÓGICA ---
+    // Deslocamento padrão e gatilho de disparo temporizado seguro (dentro da tela).
     public void update() {
         if (this.isVisible) {
             this.x -= VELOCIDADE;
             if (this.x < 0) this.isVisible = false;
 
-            // A TRAVA DE SEGURANÇA: Só atira se já estiver dentro do monitor (X <= 1024)
             if (this.x <= 1024) {
                 long tempoAtual = System.currentTimeMillis();
                 if (tempoAtual - tempoUltimoTiro >= 1000) {
@@ -39,13 +42,10 @@ public class Enemy2 {
                     this.tempoUltimoTiro = tempoAtual;
                 }
             } else {
-                // Se a nave ainda está fora da tela, congelamos o relógio do tiro
-                // para que ela não atire instataneamente assim que aparecer
                 this.tempoUltimoTiro = System.currentTimeMillis();
             }
         }
 
-        // FÍSICA INDEPENDENTE: Atualiza os tiros mesmo se a nave estiver morta
         for (int i = tiros.size() - 1; i >= 0; i--) {
             TiroEnemy2 t = tiros.get(i);
             if (t.isVisible()) t.update();
@@ -57,6 +57,7 @@ public class Enemy2 {
         this.tiros.add(new TiroEnemy2(x, y + (altura / 2)));
     }
 
+    // --- ENCAPSULAMENTO ---
     public Rectangle getBounds() { return new Rectangle(x, y, largura, altura); }
     public int getX() { return x; }
     public int getY() { return y; }

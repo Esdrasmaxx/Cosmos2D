@@ -7,13 +7,20 @@ import java.util.ArrayList;
 
 public class Player {
 
+    // --- ATRIBUTOS FÍSICOS (POSIÇÃO E DIMENSÃO) ---
     private int x, y, dx, dy, altura, largura;
-    private Image imagem;
-    private ArrayList<Tiro> tiros;
-    private ArrayList<Missil> misseisAtivos; // 1. Lista de Mísseis adicionada
-    private boolean isVisible;
-    public boolean isTurbo;
 
+    // --- ATRIBUTOS GRÁFICOS (TEXTURAS) ---
+    private Image imagem;
+    private Image imgNormal;
+    private Image imgHit;
+    private Image imgTurbo;
+
+    // --- ENTIDADES FILHAS (PROJÉTEIS) ---
+    private ArrayList<Tiro> tiros;
+    private ArrayList<Missil> misseisAtivos;
+
+    // --- INVENTÁRIO E LIMITES ---
     private int vidas;
     private int misseis;
     private int turbos;
@@ -21,21 +28,24 @@ public class Player {
     private final int MAX_MISSEIS = 10;
     private final int MAX_TURBOS = 3;
 
-    // Máquina de Estados (Tempo)
+    // --- MÁQUINA DE ESTADOS E CONTROLE DE TEMPO ---
+    private boolean isVisible;
+    public boolean isTurbo;
     private boolean invulneravel;
     private long tempoDano;
-    private long tempoTurbo; // 2. Cronômetro do Turbo adicionado
+    private long tempoTurbo;
 
-    private Image imgNormal;
-    private Image imgHit;
-    private Image imgTurbo;
+    // ====================================================================
+    // 1. SETUP E INICIALIZAÇÃO
+    // ====================================================================
 
+    // Construtor: Inicializa a nave com status originais e listas vazias.
     public Player () {
         this.invulneravel = false;
         this.x = 100;
         this.y = 100;
-        this.tiros = new ArrayList<Tiro>();
-        this.misseisAtivos = new ArrayList<Missil>();
+        this.tiros = new ArrayList<>();
+        this.misseisAtivos = new ArrayList<>();
         this.isVisible = true;
         this.isTurbo = false;
         this.vidas = 3;
@@ -43,6 +53,7 @@ public class Player {
         this.turbos = 0;
     }
 
+    // Carrega os assets gráficos do Player para a RAM e define as caixas de colisão.
     public void load() {
         ImageIcon referencia = new ImageIcon("res\\spaceship2.png");
         imgNormal = referencia.getImage();
@@ -58,14 +69,18 @@ public class Player {
         largura = imagem.getWidth(null);
     }
 
-    // Mantive o nome 'uptade' (com erro de digitação) para não quebrar a sua classe Fase
+    // ====================================================================
+    // 2. MOTOR FÍSICO (GAME LOOP)
+    // ====================================================================
+
+    // Atualiza a física de movimento e cronômetros dos estados temporários.
     public void uptade() {
         x += dx;
         y += dy;
 
         long tempoAtual = System.currentTimeMillis();
 
-        // Relógio de Invulnerabilidade (3s)
+        // Controla o tempo de invulnerabilidade após o dano (3 segundos).
         if (invulneravel) {
             if (tempoAtual - tempoDano >= 3000) {
                 invulneravel = false;
@@ -73,7 +88,7 @@ public class Player {
             }
         }
 
-        // Relógio do Turbo (3s)
+        // Controla o tempo de duração da habilidade especial Turbo (3 segundos).
         if (isTurbo) {
             if (tempoAtual - tempoTurbo >= 3000) {
                 isTurbo = false;
@@ -82,11 +97,16 @@ public class Player {
         }
     }
 
+    // ====================================================================
+    // 3. LÓGICA DE COMBATE E DANO
+    // ====================================================================
+
+    // Dispara um tiro simples padrão se a nave não estiver no modo Turbo.
     public void tiroSimples() {
         this.tiros.add(new Tiro(x + largura, y + (altura / 2)));
     }
 
-    // 3. Método de atirar o míssil consumindo munição
+    // Dispara um míssil pesado consumindo uma unidade de munição especial.
     public void atirarMissil() {
         if (this.misseis > 0) {
             this.misseis--;
@@ -94,7 +114,7 @@ public class Player {
         }
     }
 
-    // 4. Método que liga o turbo consumindo o item
+    // Aplica a sobrecarga de velocidade/invulnerabilidade consumindo o item.
     public void ativarTurbo() {
         if (this.turbos > 0 && !isTurbo) {
             this.turbos--;
@@ -104,31 +124,12 @@ public class Player {
         }
     }
 
-    public void keyPressed(KeyEvent tecla) {
-        int codigo = tecla.getKeyCode();
-        if (codigo == KeyEvent.VK_A) {
-            if (!isTurbo) tiroSimples();
-        }
-        if (codigo == KeyEvent.VK_X) { // Tecla X atira o míssil
-            atirarMissil();
-        }
-        if (codigo == KeyEvent.VK_UP) dy = -3;
-        if (codigo == KeyEvent.VK_DOWN) dy = 3;
-        if (codigo == KeyEvent.VK_LEFT) dx = -3;
-        if (codigo == KeyEvent.VK_RIGHT) dx = 3;
-        if (codigo == KeyEvent.VK_SPACE) ativarTurbo();
-    }
-
-    public void keyRelease(KeyEvent tecla) {
-        int codigo = tecla.getKeyCode();
-        if (codigo == KeyEvent.VK_UP || codigo == KeyEvent.VK_DOWN) dy = 0;
-        if (codigo == KeyEvent.VK_LEFT || codigo == KeyEvent.VK_RIGHT) dx = 0;
-    }
-
+    // Processa dano padrão (1 ponto de vida).
     public void sofrerDano() {
         sofrerDano(1);
     }
 
+    // Aplica o cálculo matemático de redução de HP e aciona a Invulnerabilidade.
     public void sofrerDano(int dano) {
         if (!invulneravel) {
             this.vidas -= dano;
@@ -144,13 +145,21 @@ public class Player {
         }
     }
 
-    // Coletores de Itens
+    // ====================================================================
+    // 4. SISTEMA DE INVENTÁRIO E COLETA
+    // ====================================================================
+
     public void coletarVida() { if (this.vidas < MAX_VIDAS) this.vidas++; }
     public void coletarMissil() { if (this.misseis < MAX_MISSEIS) this.misseis++; }
     public void coletarTurbo() { if (this.turbos < MAX_TURBOS) this.turbos++; }
 
-    // Getters e Setters
+    // ====================================================================
+    // 5. ENCAPSULAMENTO (GETTERS E SETTERS) E HARDWARE
+    // ====================================================================
+
+    // Retorna a Bounding Box exata para cálculos matemáticos de colisão.
     public Rectangle getBounds() { return new Rectangle(x, y, largura, altura); }
+
     public int getX() { return x; }
     public int getY() { return y; }
     public Image getImagem() { return imagem; }
@@ -162,4 +171,25 @@ public class Player {
     public ArrayList<Tiro> getTiros() { return tiros; }
     public ArrayList<Missil> getMisseisAtivos() { return misseisAtivos; }
     public boolean isInvulneravel() { return invulneravel; }
+
+    // Mapeamento dos botões de ação e direcionais (Pressionar).
+    public void keyPressed(KeyEvent tecla) {
+        int codigo = tecla.getKeyCode();
+        if (codigo == KeyEvent.VK_A) {
+            if (!isTurbo) tiroSimples();
+        }
+        if (codigo == KeyEvent.VK_X) atirarMissil();
+        if (codigo == KeyEvent.VK_SPACE) ativarTurbo();
+        if (codigo == KeyEvent.VK_UP) dy = -3;
+        if (codigo == KeyEvent.VK_DOWN) dy = 3;
+        if (codigo == KeyEvent.VK_LEFT) dx = -3;
+        if (codigo == KeyEvent.VK_RIGHT) dx = 3;
+    }
+
+    // Parada física (Soltar botão direcional).
+    public void keyRelease(KeyEvent tecla) {
+        int codigo = tecla.getKeyCode();
+        if (codigo == KeyEvent.VK_UP || codigo == KeyEvent.VK_DOWN) dy = 0;
+        if (codigo == KeyEvent.VK_LEFT || codigo == KeyEvent.VK_RIGHT) dx = 0;
+    }
 }
